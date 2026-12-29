@@ -1,0 +1,21 @@
+[package]
+name = "clocktui"
+version = "0.1.0"
+edition = "2021"
+description = "Keyboard-first terminal clock, alarms, stopwatch, and timer with Immersive and Simple UI modes"
+license = "MIT"
+
+[dependencies]
+ratatui = "0.30.2"
+chrono = "0.4"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+signal-hook = "0.3"
+libc = "0.2"
+
+# Standalone crate: opt out of any parent Cargo workspace.
+[workspace]
+
+[profile.release]
+lto = true
+strip = true
