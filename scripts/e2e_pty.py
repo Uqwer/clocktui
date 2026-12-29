@@ -871,16 +871,20 @@ def test_inline_minimum_notice_and_clock_only(tmp):
     finally:
         r2.close()
 
-    # Clock-only view: --clock-only launch hides left menu, Space restores, z + quit persists.
+    # Clock-only view: no Back button shown; Esc and Backspace exit; Space/Enter do not exit.
     cfg_dir = f"{tmp}/clock-only-persist"
     r3 = PtyRunner(["--clock-only"], rows=24, cols=90, config_dir=cfg_dir)
     try:
         r3.pump(0.5)
         r3.assert_not_has("Stopwatch")
         r3.assert_not_has("Alarms")
-        r3.assert_has("[ Back ]")
-        r3.assert_not_has("? help")
-        r3.send(SPACE, wait=0.3)
+        r3.assert_not_has("Back")
+        r3.send(SPACE, wait=0.2)
+        r3.assert_not_has("Stopwatch", "Space must not exit clock-only when Back button disabled")
+        r3.send(ENTER, wait=0.2)
+        r3.assert_not_has("Stopwatch", "Enter must not exit clock-only")
+        # Backspace key (DEL byte 0x7f) exits clock-only back to menu.
+        r3.send(b"\x7f", wait=0.35)
         r3.assert_has("Stopwatch")
         r3.assert_has("Alarms")
         # Turn clock-only back ON via menu button with pure arrows: Down x4 to [Hide left pane], Enter.
@@ -905,7 +909,7 @@ def test_inline_minimum_notice_and_clock_only(tmp):
         r4.assert_has("Stopwatch")
         r4.send(b"q", wait=0.2)
         assert r4.wait_exit(timeout=3.0) == 0
-        print("PASS clock-only: --clock-only launch, Space restore, arrow-button toggle, config persistence, Esc restore")
+        print("PASS clock-only: no Back button, Space/Enter do not exit, Backspace & Esc exit, config persistence")
     finally:
         r4.close()
 

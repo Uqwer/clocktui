@@ -533,23 +533,21 @@ impl App {
             if !self.modal.is_open() && key.code == KeyCode::Enter {
                 return self.dismiss_alert(now);
             }
+            // Don't exit clock-only via Backspace while an alert banner still needs dismissing.
+            if self.clock_only && key.code == KeyCode::Backspace {
+                return Vec::new();
+            }
         }
 
         if self.modal.is_open() {
             return self.handle_modal_key(key, now);
         }
 
-        // Clock-only view: only Back option shown — Enter/Space activates Back, Esc also goes Back.
-        // Optional z toggles; `?` still opens Help silently. Timers/alarms keep running.
+        // Clock-only view: no Back button on screen — only Esc or Backspace exits back to menu
+        // (plus optional z toggle). Timers/alarms keep running and can still alert above the clock.
         if self.clock_only {
             return match key.code {
-                KeyCode::Char('?') => {
-                    self.modal = Modal::Help;
-                    Vec::new()
-                }
-                KeyCode::Char('z') | KeyCode::Char(' ') | KeyCode::Enter | KeyCode::Esc => {
-                    self.toggle_clock_only()
-                }
+                KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('z') => self.toggle_clock_only(),
                 _ => Vec::new(),
             };
         }

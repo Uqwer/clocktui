@@ -761,30 +761,25 @@ fn clock_only_hides_left_and_restores_via_keys_while_timers_alert() {
     let text = buffer_string(&term);
     assert!(!text.contains("Stopwatch"), "menu hidden in clock-only");
     assert!(!text.contains("[Hide left pane]"), "left buttons hidden");
-    assert!(text.contains("[ Back ]"), "Back option visible");
     assert!(
-        !text.contains("show menu") && !text.contains("? help"),
-        "extra footer hints hidden in clock-only"
+        !text.contains("[ Back ]") && !text.contains("Back"),
+        "Back button must not be shown on screen in clock-only"
+    );
+    assert!(
+        !text.contains("show menu") && !text.contains("? help") && !text.contains("q quit"),
+        "footer hints hidden in clock-only"
     );
 
-    // Verify Back button and clock are both horizontally centered (within 1 col tolerance).
+    // Verify clock is horizontally centered in the 80-col area.
     let lines_vec: Vec<&str> = text.lines().collect();
-    let back_row = lines_vec
+    let clock_row = lines_vec
         .iter()
-        .position(|l| l.contains("[ Back ]"))
+        .position(|l| l.chars().any(|c| c != ' '))
         .unwrap();
-    let back_char_col = lines_vec[back_row].chars().position(|c| c == '[').unwrap();
-    let clock_row = back_row - 4; // block row above date & blank spacer
     let cchars: Vec<char> = lines_vec[clock_row].chars().collect();
     let clock_first_col = cchars.iter().position(|&c| c != ' ').unwrap();
     let clock_last_col = cchars.iter().rposition(|&c| c != ' ').unwrap();
-    let back_center = back_char_col as f64 + 4.0;
     let clock_center = (clock_first_col + clock_last_col) as f64 / 2.0;
-    let _ = back_row;
-    assert!(
-        (back_center - clock_center).abs() <= 1.0,
-        "Back and clock not aligned at same horizontal center: back={back_center}, clock={clock_center}\n{text}"
-    );
     assert!(
         (clock_center - 40.0).abs() <= 2.0,
         "clock not horizontally centered in 80-col area: center={clock_center}"
@@ -806,8 +801,13 @@ fn clock_only_hides_left_and_restores_via_keys_while_timers_alert() {
     assert!(app.clock_only);
     assert!(app.active_alert().is_none());
 
-    // Next Space (activates Back) brings left menu back and emits ModeChanged.
-    let fx2 = press(&mut app, KeyCode::Char(' '), t0 + Duration::from_secs(3));
+    // Back button disabled -> Space / Enter no longer exit clock-only!
+    assert!(press(&mut app, KeyCode::Char(' '), t0 + Duration::from_secs(3)).is_empty());
+    assert!(press(&mut app, KeyCode::Enter, t0 + Duration::from_secs(3)).is_empty());
+    assert!(app.clock_only);
+
+    // Esc exits clock-only and brings left menu back.
+    let fx2 = press(&mut app, KeyCode::Esc, t0 + Duration::from_secs(4));
     assert_eq!(fx2, vec![Effect::ModeChanged]);
     assert!(!app.clock_only);
     let backend2 = TestBackend::new(80, 20);
@@ -828,7 +828,7 @@ fn clock_only_hides_left_and_restores_via_keys_while_timers_alert() {
     assert!(!app.clock_only);
 
     // Height centering: on a tall 80x24 screen with no alert, blank rows above and below
-    // the clock+Back stack must be balanced within 1 row (and Back sits below middle).
+    // the clock-only content must be balanced within 1 row, and no Back button/footer shown.
     app.clock_only = true;
     let tall_backend = TestBackend::new(80, 24);
     let mut tall_term = Terminal::new(tall_backend).unwrap();
@@ -841,20 +841,31 @@ fn clock_only_hides_left_and_restores_via_keys_while_timers_alert() {
         .iter()
         .position(|l| l.chars().any(|c| c != ' '))
         .expect("non-empty clock-only content");
-    let back_row_tall = tall_lines
+    let last_content_row = tall_lines
         .iter()
-        .position(|l| l.contains("[ Back ]"))
-        .expect("Back visible");
+        .rposition(|l| l.chars().any(|c| c != ' '))
+        .expect("non-empty clock-only content");
     let top_blank = first_content_row;
-    let bottom_blank = (tall_lines.len() - 1).saturating_sub(back_row_tall);
+    let bottom_blank = (tall_lines.len() - 1).saturating_sub(last_content_row);
     assert!(
         (top_blank as i32 - bottom_blank as i32).abs() <= 1,
         "height not centered: top_blank={top_blank}, bottom_blank={bottom_blank}\n{tall_text}"
     );
     assert!(
-        tall_text.trim().contains("[ Back ]") && !tall_text.contains("q quit"),
-        "only clock + Back shown (no footer hints)"
+        !tall_text.contains("[ Back ]") && !tall_text.contains("q quit"),
+        "only centered clock shown — no Back button or footer hints"
     );
+
+    // Backspace exits clock-only (currently on from height test), then z toggles both ways cleanly.
+    assert_eq!(
+        press(&mut app, KeyCode::Backspace, t0 + Duration::from_secs(6)),
+        vec![Effect::ModeChanged]
+    );
+    assert!(!app.clock_only);
+    press(&mut app, KeyCode::Char('z'), t0 + Duration::from_secs(7));
+    assert!(app.clock_only);
+    press(&mut app, KeyCode::Char('z'), t0 + Duration::from_secs(8));
+    assert!(!app.clock_only);
 }
 
 #[test]

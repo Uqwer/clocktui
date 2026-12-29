@@ -11,7 +11,7 @@ OPTIONS:
     --simple                  Shorthand for --ui simple
     --immersive               Shorthand for --ui immersive
     --fullscreen              Use fullscreen alternate screen even in Simple mode
-    --clock-only              Start in clock-only view (centered clock + Back option; Enter/Esc goes back)
+    --clock-only              Start in clock-only view (centered clock only; Esc/Backspace exits)
     --test-sound              Play the alert chime once and exit (no TUI)
     -V, --version             Print version and exit
     -h, --help                Print this help

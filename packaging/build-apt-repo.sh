@@ -33,7 +33,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-for cmd in gpg dpkg-deb dpkg-scanpackages apt-ftparchive gzip sha256sum; do
+for cmd in gpg dpkg-deb dpkg-scanpackages gzip sha256sum md5sum stat sort; do
     command -v "$cmd" >/dev/null 2>&1 || { echo "error: missing tool '$cmd'" >&2; exit 1; }
 done
 
@@ -80,18 +80,38 @@ for arch in "${!ARCHES[@]}"; do
     gzip -9 -n -c "$WORK_DIR/Packages-$arch" > "$OUTPUT_DIR/$pkgs_rel.gz"
 done
 
-ARCH_LIST="$(printf '%s ' "${!ARCHES[@]}" | sed 's/ $//')"
+SORTED_ARCHES="$(printf '%s\n' "${!ARCHES[@]}" | sort)"
+ARCH_LIST="$(echo "$SORTED_ARCHES" | tr '\n' ' ' | sed 's/ $//')"
 
-echo "==> Writing Release metadata..."
-(cd "$OUTPUT_DIR" && apt-ftparchive \
-    -o APT::FTPArchive::Release::Origin="clocktui" \
-    -o APT::FTPArchive::Release::Label="clocktui" \
-    -o APT::FTPArchive::Release::Suite="stable" \
-    -o APT::FTPArchive::Release::Codename="stable" \
-    -o APT::FTPArchive::Release::Architectures="$ARCH_LIST" \
-    -o APT::FTPArchive::Release::Components="main" \
-    -o APT::FTPArchive::Release::Description="clocktui APT repository (clock, alarms, stopwatch, timer TUI)" \
-    release dists/stable) > "$WORK_DIR/Release"
+echo "==> Writing Release metadata with MD5/SHA256 checksums..."
+{
+    echo "Origin: clocktui"
+    echo "Label: clocktui"
+    echo "Suite: stable"
+    echo "Codename: stable"
+    echo "Date: $(date -R)"
+    echo "Architectures: $ARCH_LIST"
+    echo "Components: main"
+    echo "Description: clocktui APT repository (clock, alarms, stopwatch, timer TUI)"
+    echo "MD5Sum:"
+    while IFS= read -r arch; do
+        [[ -z "$arch" ]] && continue
+        for rel in "main/binary-$arch/Packages" "main/binary-$arch/Packages.gz"; do
+            size="$(stat -c %s "$OUTPUT_DIR/dists/stable/$rel")"
+            hash="$(md5sum "$OUTPUT_DIR/dists/stable/$rel" | awk '{print $1}')"
+            printf ' %s %s %s\n' "$hash" "$size" "$rel"
+        done
+    done <<< "$SORTED_ARCHES"
+    echo "SHA256:"
+    while IFS= read -r arch; do
+        [[ -z "$arch" ]] && continue
+        for rel in "main/binary-$arch/Packages" "main/binary-$arch/Packages.gz"; do
+            size="$(stat -c %s "$OUTPUT_DIR/dists/stable/$rel")"
+            hash="$(sha256sum "$OUTPUT_DIR/dists/stable/$rel" | awk '{print $1}')"
+            printf ' %s %s %s\n' "$hash" "$size" "$rel"
+        done
+    done <<< "$SORTED_ARCHES"
+} > "$WORK_DIR/Release"
 mv "$WORK_DIR/Release" "$OUTPUT_DIR/dists/stable/Release"
 
 echo "==> Signing InRelease and Release.gpg (SHA-256)..."

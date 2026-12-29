@@ -200,11 +200,12 @@ Choose whichever is easiest:
 
 ### Turn clock-only OFF (bring the left menu back)
 
-Clock-only mode displays **only the centered clock (with date) and a centered `[ Back ]` button** — no footer hints or extra lines:
+Clock-only mode displays **only the centered clock (and date)** — **no Back button is rendered**, and all footer hints/extra text are hidden:
 
-- Press **`Enter`** or **`Space`** to select **Back** and return to the full two-pane menu.
-- Press **`Esc`** for a quick Back shortcut too (and optional **`z`** toggles).
-- `q` and `Ctrl+C` still quit cleanly from anywhere.
+- Press the **`Esc`** key or the **`Backspace`** key to exit clock-only and return to the full two-pane menu.
+- Optional shortcut **`z`** toggles clock-only both ways; **`Space` / `Enter` do nothing** in clock-only mode.
+- If an alert banner is showing (timer/alarm fired), press `Space` or `Esc` to dismiss the alert first; afterwards `Esc` or `Backspace` exits clock-only.
+- `q` and `Ctrl+C` still quit the app cleanly from anywhere.
 
 ### Good to know in clock-only mode
 

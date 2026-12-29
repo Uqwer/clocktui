@@ -214,7 +214,7 @@ fn render_clock_only(
         )));
     }
 
-    // Vertical stack: clock lines, date, spacer, Back button — all centered in the screen.
+    // Pure centered stack: ONLY clock + date. No Back button or footer hints on screen.
     let mut lines = clock_lines;
     lines.push(Line::from(Span::styled(
         immersive::format_date(),
@@ -223,11 +223,6 @@ fn render_clock_only(
         } else {
             Style::default()
         },
-    )));
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
-        "[ Back ]",
-        theme.selected_style(true),
     )));
 
     let content_h = lines.len() as u16;

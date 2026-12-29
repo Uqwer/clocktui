@@ -20,9 +20,9 @@ with no runtime dependencies.
 |---|---|
 | ![Alarms panel with ON and OFF alarms](docs/screenshots/immersive-alarms.png) | ![Stopwatch running with lap list](docs/screenshots/immersive-stopwatch.png) |
 
-**Clock-only view** (only centered clock and highlighted `[ Back ]` button — no footer hints; timers/alarms still run and alert):
+**Clock-only view** (only a centered clock — no Back button or footer hints; press **Esc** or **Backspace** to exit; timers/alarms still run and alert):
 
-![Clock-only view showing just the clock](docs/screenshots/clock-only.png)
+![Clock-only view showing just the centered clock](docs/screenshots/clock-only.png)
 
 📖 **[Read the full How to Use guide](docs/HOW_TO_USE.md)** — step-by-step arrow/Enter/Space walkthroughs for every feature, alert & sound behavior, UI modes, configuration, accessibility tips, and troubleshooting.
 
@@ -86,7 +86,7 @@ clocktui
 | `--ui immersive` / `--immersive` | Launch in Immersive UI for this run |
 | `--ui simple` / `--simple` | Launch in Simple UI for this run |
 | `--fullscreen` | Use fullscreen alternate screen even for Simple mode (this run) |
-| `--clock-only` | Start in clock-only view — **centered clock + Back button only** (Enter/Space/Esc goes Back) |
+| `--clock-only` | Start in clock-only view — **centered clock only, no Back button** (**Esc** or **Backspace** exits) |
 | `--test-sound` | Play the chime once via audio player (or bell fallback) and exit |
 | `-V`, `--version` | Print version number and exit |
 | `-h`, `--help` | Print help |
@@ -113,7 +113,7 @@ Optional convenience shortcuts: `v` switch UI mode, `z` toggle clock-only view, 
 Want just a big clean clock on screen without the menu/panel? Toggle **clock-only mode**:
 
 - **Enter:** highlight **`[Hide left pane]`** in the left menu (below `[UI: ...]`) with `↑`/`↓` and press `Enter` or `Space` (or press `z`, or launch `clocktui --clock-only`).
-- **Exit (Back):** clock-only mode shows **only the centered clock and a centered `[ Back ]` option** — all footer hints and other text are hidden. Press **`Enter`** or **`Space`** on Back (or **`Esc`**) to return to the full menu. (`z` also toggles.)
+- **Exit:** **no Back button is shown** — clock-only mode displays **only the centered clock** (and date), with all buttons/footer hints hidden. Press **`Esc`** or the **`Backspace`** key to exit clock-only and return to the full menu. (`z` also toggles; `Space`/`Enter` do nothing.)
 - **Works everywhere:** available in Immersive (centered block clock) and Simple (centered plain clock, inline box automatically shrinks to compact height!). Timers and alarms keep running in the background and still show alert banners and play sound while left side is hidden. Explicit in-app toggles save `clock_only` to config; `--clock-only` is a launch-only flag.
 
 ### Left Menu Buttons
@@ -121,7 +121,7 @@ Want just a big clean clock on screen without the menu/panel? Toggle **clock-onl
 Below **Alarms / Stopwatch / Timer** (separated by a divider) are three arrow-selectable buttons:
 
 - **`[UI: Immersive]` / `[UI: Simple]`** — switch UI modes with `Enter` or `Space`. Running timers, stopwatches, and alarms **keep running uninterrupted**.
-- **`[Hide left pane]`** — enter clock-only view (centered clock + Back button only).
+- **`[Hide left pane]`** — enter clock-only view (centered clock only; `Esc` / `Backspace` exits).
 - **`[? Help]`** — open keyboard help (`Enter`, `Space`, `Esc`, or `←` closes it).
 
 ## Features
@@ -225,7 +225,7 @@ Covers:
 - Terminal hangup (closing PTY master without keys or signals) in Immersive direct session leader, Simple inline session leader, and shell-parent modes: clean exit in milliseconds, no leftover process, zero CPU spin
 - Watchdog force-termination when `SIGTERM` arrives while main thread is blocked in an unanswered `ESC[6n` query (exit code `143` in ~0.5s)
 - Honest inline minimum-size notice (`Min 56x15 (inline)` at 56×14 inline vs full Simple UI at 56×15)
-- Clock-only view (`--clock-only`, `[Hide left pane]` button, centered `[ Back ]` button restores menu via `Enter`/`Space`/`Esc`, height & horizontal centering assertions, `z` shortcut, config persistence, background timer alerts while hidden)
+- Clock-only view (`--clock-only`, `[Hide left pane]` button, no Back button rendered — **Esc** and **Backspace** exit while `Space`/`Enter` do not, height & horizontal centering assertions, `z` shortcut, config persistence, background timer alerts while hidden)
 - Repeated Immersive↔Simple round trips (no stacked/duplicate inline frames; prompt lands below preserved UI frame on exit)
 - Prompt-row sweep (`0, 4, 8..20, 22, 23` on 24-row terminals and `0..15` on 16-row terminals) for **both** direct `--simple` launch and live Immersive→Simple switches — zero lost prompt/history lines (screen or scrollback), zero overlap
 - Bell fallback when an on-`PATH` `paplay` exits non-zero (checks actual `0x07` bytes)
