@@ -41,22 +41,24 @@ impl MenuItem {
     }
 }
 
-/// Single source of truth for the 5 arrow-selectable rows in the left menu column.
+/// Single source of truth for the 6 arrow-selectable rows in the left menu column.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeftEntry {
     Alarms,
     Stopwatch,
     Timer,
     UiMode,
+    ClockOnly,
     Help,
 }
 
 impl LeftEntry {
-    pub const ALL: [LeftEntry; 5] = [
+    pub const ALL: [LeftEntry; 6] = [
         LeftEntry::Alarms,
         LeftEntry::Stopwatch,
         LeftEntry::Timer,
         LeftEntry::UiMode,
+        LeftEntry::ClockOnly,
         LeftEntry::Help,
     ];
 
@@ -69,7 +71,7 @@ impl LeftEntry {
             Self::Alarms => Some(MenuItem::Alarms),
             Self::Stopwatch => Some(MenuItem::Stopwatch),
             Self::Timer => Some(MenuItem::Timer),
-            Self::UiMode | Self::Help => None,
+            Self::UiMode | Self::ClockOnly | Self::Help => None,
         }
     }
 }
@@ -350,6 +352,7 @@ pub struct App {
     pub local_hour: u32,
     /// Set by main loop so UI knows Simple is drawn in an inline box (1 prompt row reserved above).
     pub inline_viewport: bool,
+    pub clock_only: bool,
 }
 
 impl App {
@@ -375,6 +378,7 @@ impl App {
             status_msg: None,
             local_hour: 0,
             inline_viewport: false,
+            clock_only: false,
         }
     }
 
@@ -410,6 +414,11 @@ impl App {
             UiMode::Immersive => UiMode::Simple,
             UiMode::Simple => UiMode::Immersive,
         };
+        vec![Effect::ModeChanged]
+    }
+
+    pub fn toggle_clock_only(&mut self) -> Vec<Effect> {
+        self.clock_only = !self.clock_only;
         vec![Effect::ModeChanged]
     }
 
@@ -530,7 +539,23 @@ impl App {
             return self.handle_modal_key(key, now);
         }
 
+        // Clock-only view: only Back option shown — Enter/Space activates Back, Esc also goes Back.
+        // Optional z toggles; `?` still opens Help silently. Timers/alarms keep running.
+        if self.clock_only {
+            return match key.code {
+                KeyCode::Char('?') => {
+                    self.modal = Modal::Help;
+                    Vec::new()
+                }
+                KeyCode::Char('z') | KeyCode::Char(' ') | KeyCode::Enter | KeyCode::Esc => {
+                    self.toggle_clock_only()
+                }
+                _ => Vec::new(),
+            };
+        }
+
         match key.code {
+            KeyCode::Char('z') => self.toggle_clock_only(),
             KeyCode::Char('?') => {
                 self.modal = Modal::Help;
                 Vec::new()

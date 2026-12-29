@@ -845,22 +845,21 @@ def test_watchdog_forces_exit_when_stuck_in_cursor_query(tmp):
         r.close()
 
 
-def test_inline_minimum_notice_56x13_vs_56x14(tmp):
-    # At 56x13 inline: box gets 12 rows (1 row prompt above), so notice must say Min 56x14 (inline),
-    # NOT contradict itself with Min 56x13.
-    r = PtyRunner(["--simple"], rows=13, cols=56, prompt_row=0, config_dir=f"{tmp}/m13")
+def test_inline_minimum_notice_and_clock_only(tmp):
+    # At 56x14 inline: box gets 13 rows (< Simple min box 14), so notice says Min 56x15 (inline).
+    r = PtyRunner(["--simple"], rows=14, cols=56, prompt_row=0, config_dir=f"{tmp}/m14")
     try:
         r.pump(0.5)
-        r.assert_has("Min 56x14")
-        r.assert_not_has("Min 56x13")
+        r.assert_has("Min 56x15")
+        r.assert_not_has("Min 56x14 (inline)")
         r.send(b"q", wait=0.2)
         assert r.wait_exit(timeout=3.0) == 0
         r.assert_termios_restored()
     finally:
         r.close()
 
-    # At 56x14 inline: full Simple UI fits cleanly (13-row box + 1 prompt row above).
-    r2 = PtyRunner(["--simple"], rows=14, cols=56, prompt_row=0, config_dir=f"{tmp}/m14")
+    # At 56x15 inline: full Simple UI fits cleanly (14-row box + 1 prompt row above).
+    r2 = PtyRunner(["--simple"], rows=15, cols=56, prompt_row=0, config_dir=f"{tmp}/m15")
     try:
         r2.pump(0.5)
         r2.assert_has("[UI: Simple]")
@@ -868,9 +867,47 @@ def test_inline_minimum_notice_56x13_vs_56x14(tmp):
         r2.send(b"q", wait=0.2)
         assert r2.wait_exit(timeout=3.0) == 0
         r2.assert_termios_restored()
-        print("PASS Low: inline too-small notice shows honest Min 56x14 (inline) at 13 rows and full UI at 14 rows")
+        print("PASS Low: inline minimum notice honest Min 56x15 (inline) at 14 rows, full UI at 15 rows")
     finally:
         r2.close()
+
+    # Clock-only view: --clock-only launch hides left menu, Space restores, z + quit persists.
+    cfg_dir = f"{tmp}/clock-only-persist"
+    r3 = PtyRunner(["--clock-only"], rows=24, cols=90, config_dir=cfg_dir)
+    try:
+        r3.pump(0.5)
+        r3.assert_not_has("Stopwatch")
+        r3.assert_not_has("Alarms")
+        r3.assert_has("[ Back ]")
+        r3.assert_not_has("? help")
+        r3.send(SPACE, wait=0.3)
+        r3.assert_has("Stopwatch")
+        r3.assert_has("Alarms")
+        # Turn clock-only back ON via menu button with pure arrows: Down x4 to [Hide left pane], Enter.
+        r3.send(DOWN * 4, wait=0.2)
+        r3.send(ENTER, wait=0.35)
+        r3.assert_not_has("Stopwatch")
+        # Quit while clock-only -> persists clock_only = true.
+        r3.send(b"q", wait=0.2)
+        assert r3.wait_exit(timeout=3.0) == 0
+        r3.assert_termios_restored()
+        cfg_text = open(f"{cfg_dir}/config/clocktui/config.toml").read()
+        assert "clock_only = true" in cfg_text, f"clock_only not saved:\n{cfg_text}"
+    finally:
+        r3.close()
+
+    # Plain launch with no flags restores saved clock-only mode from config; Esc exits clock-only.
+    r4 = PtyRunner([], rows=24, cols=90, config_dir=cfg_dir)
+    try:
+        r4.pump(0.5)
+        r4.assert_not_has("Stopwatch")
+        r4.send(b"\x1b", wait=0.2)  # Esc (raw escape byte) -> exits clock-only back to menu
+        r4.assert_has("Stopwatch")
+        r4.send(b"q", wait=0.2)
+        assert r4.wait_exit(timeout=3.0) == 0
+        print("PASS clock-only: --clock-only launch, Space restore, arrow-button toggle, config persistence, Esc restore")
+    finally:
+        r4.close()
 
 
 if __name__ == "__main__":
@@ -881,7 +918,7 @@ if __name__ == "__main__":
         test_c2_external_signals_restore_terminal(tmp)
         test_terminal_hangup_exits_cleanly_no_cpu_spin(tmp)
         test_watchdog_forces_exit_when_stuck_in_cursor_query(tmp)
-        test_inline_minimum_notice_56x13_vs_56x14(tmp)
+        test_inline_minimum_notice_and_clock_only(tmp)
         test_h1_h2_roundtrip_frames_and_exit_cursor(tmp)
         test_high2_prompt_row_sweep_launch_and_switch(tmp)
         test_h3_bell_fallback_when_player_fails(tmp)

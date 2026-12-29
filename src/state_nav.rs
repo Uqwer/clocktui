@@ -80,6 +80,7 @@ impl App {
                 Vec::new()
             }
             LeftEntry::UiMode => self.switch_ui_mode(),
+            LeftEntry::ClockOnly => self.toggle_clock_only(),
             LeftEntry::Help => {
                 self.modal = Modal::Help;
                 Vec::new()

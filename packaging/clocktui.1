@@ -1,4 +1,4 @@
-.TH CLOCKTUI 1 "December 2026" "clocktui 0.1.0" "User Commands"
+.TH CLOCKTUI 1 "December 2026" "clocktui 0.1.1" "User Commands"
 .SH NAME
 clocktui \- keyboard-first terminal clock, alarms, stopwatch, and timer
 .SH SYNOPSIS
@@ -40,6 +40,11 @@ Shorthand for \fB\-\-ui immersive\fR (launch-only override).
 .TP
 .B \-\-fullscreen
 Use fullscreen alternate screen even in Simple mode (launch-only override).
+.TP
+.B \-\-clock-only
+Start in clock-only view showing only the centered clock and a Back button (no
+footer hints). Press \fBEnter\fR or \fBSpace\fR to select Back (or \fBEsc\fR).
+Also toggleable from the [Hide left pane] menu button (or \fBz\fR).
 .TP
 .B \-\-test-sound
 Synthesize the alert chime and play it once (or ring the terminal bell fallback)
@@ -84,6 +89,9 @@ Switch between Immersive and Simple UI (timers and alarms keep running).
 .B t
 Toggle 12-hour (AM/PM) and 24-hour clock display (saved to config).
 .TP
+.B z
+Toggle clock-only view (hides or shows the left menu).
+.TP
 .B r
 Reset timer or stopwatch when its panel is focused.
 .TP
@@ -105,8 +113,9 @@ once are queued; an undismissed expired banner never blocks newer alarms.
 .TP
 .I ~/.config/clocktui/config.toml
 (or \fI$XDG_CONFIG_HOME/clocktui/config.toml\fR): saved preferences in TOML format:
-\fBui_mode\fR (\fB"immersive"\fR or \fB"simple"\fR), \fBhour_12\fR (boolean), and
-\fBfullscreen\fR (boolean). Alarms and timer durations are session-only.
+\fBui_mode\fR (\fB"immersive"\fR or \fB"simple"\fR), \fBhour_12\fR (boolean),
+\fBfullscreen\fR (boolean), and \fBclock_only\fR (boolean). Alarms and timer
+durations are session-only.
 .TP
 .I ~/.cache/clocktui/chime.wav
 (or \fI$XDG_CACHE_HOME/clocktui/chime.wav\fR): synthesized alert chime,

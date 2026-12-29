@@ -19,7 +19,7 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant, clock: WallClock, them
     let area = frame.area();
     let outer = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(12), Constraint::Length(1)])
+        .constraints([Constraint::Min(13), Constraint::Length(1)])
         .split(area);
 
     let cols = Layout::default()
@@ -49,13 +49,13 @@ fn render_left(frame: &mut Frame, area: Rect, app: &App, now: Instant, theme: &T
         return;
     }
 
-    // At minimum height (13 total -> inner >= 10): menu 6 + divider 1 + panel >= 3 rows.
+    // At minimum height (14 total -> inner >= 11): menu 7 + divider 1 + panel >= 3 rows.
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(6.min(inner.height)),
-            Constraint::Length(1.min(inner.height.saturating_sub(6))),
-            Constraint::Min(3.min(inner.height.saturating_sub(7))),
+            Constraint::Length(7.min(inner.height)),
+            Constraint::Length(1.min(inner.height.saturating_sub(7))),
+            Constraint::Min(3.min(inner.height.saturating_sub(8))),
         ])
         .split(inner);
 

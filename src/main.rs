@@ -97,8 +97,12 @@ fn wants_alternate_screen(app: &App) -> bool {
     app.ui_mode == UiMode::Immersive || app.fullscreen_in_simple
 }
 
-fn simple_box_height(term_height: u16) -> u16 {
-    // Reserve 1 row above the box for the prompt so it stays visible on short terminals too.
+fn desired_inline_height(clock_only: bool, term_height: u16) -> u16 {
+    if clock_only {
+        // Compact clock-only inline box (clock + date + footer) reserving 1 prompt row above.
+        return term_height.saturating_sub(1).clamp(4, 8);
+    }
+    // Full Simple UI box: reserve 1 row above for the shell prompt.
     term_height
         .saturating_sub(1)
         .clamp(1, SIMPLE_VIEWPORT_HEIGHT)
@@ -175,7 +179,7 @@ impl TuiSession {
         if wants_alternate_screen(app) {
             Self::enter_fullscreen_alt(flag)
         } else {
-            match Self::enter_inline_fixed(Arc::clone(&flag)) {
+            match Self::enter_inline_fixed(Arc::clone(&flag), app.clock_only) {
                 Ok(session) => Ok(session),
                 Err(_) => {
                     let session = Self::enter_fullscreen_alt(flag)?;
@@ -209,9 +213,9 @@ impl TuiSession {
 
     /// Compute an on-screen inline rectangle starting BELOW the prompt line without ever
     /// overlapping or erasing shell prompt/history lines in place (H2 fix).
-    fn compute_inline_rect() -> io::Result<Rect> {
+    fn compute_inline_rect(clock_only: bool) -> io::Result<Rect> {
         let (term_w, term_h) = ratatui::crossterm::terminal::size()?;
-        let h = simple_box_height(term_h);
+        let h = desired_inline_height(clock_only, term_h);
 
         {
             let mut out = io::stdout();
@@ -240,8 +244,8 @@ impl TuiSession {
         Ok(Rect::new(0, origin_y, term_w, h))
     }
 
-    fn enter_inline_fixed(flag: Arc<AtomicBool>) -> io::Result<Self> {
-        let rect = Self::compute_inline_rect()?;
+    fn enter_inline_fixed(flag: Arc<AtomicBool>, clock_only: bool) -> io::Result<Self> {
+        let rect = Self::compute_inline_rect(clock_only)?;
         clear_rect_rows(rect)?;
         let terminal = new_fixed_terminal(rect)?;
         Ok(Self {
@@ -255,6 +259,7 @@ impl TuiSession {
         let wants_alt = wants_alternate_screen(app);
         let currently_alt = self.in_alternate_screen.load(Ordering::Relaxed);
         if wants_alt == currently_alt {
+            self.handle_resize(app)?;
             return Ok(());
         }
 
@@ -276,7 +281,7 @@ impl TuiSession {
             let _ = self.terminal.show_cursor();
             execute!(io::stdout(), LeaveAlternateScreen, ResetColor)?;
             self.in_alternate_screen.store(false, Ordering::Relaxed);
-            match Self::compute_inline_rect().and_then(|rect| {
+            match Self::compute_inline_rect(app.clock_only).and_then(|rect| {
                 clear_rect_rows(rect)?;
                 Ok((new_fixed_terminal(rect)?, rect))
             }) {
@@ -304,7 +309,7 @@ impl TuiSession {
 
     /// Resize handling for Fixed inline viewports: never clears outside our box, never queries
     /// ESC[6n, never overlaps prompt/history on vertical shrink (scrolls into scrollback instead).
-    fn handle_resize(&mut self) -> io::Result<()> {
+    fn handle_resize(&mut self, app: &App) -> io::Result<()> {
         if self.in_alternate_screen.load(Ordering::Relaxed) {
             self.terminal.autoresize()?;
             return Ok(());
@@ -314,7 +319,7 @@ impl TuiSession {
         };
 
         let (term_w, term_h) = ratatui::crossterm::terminal::size()?;
-        let new_h = simple_box_height(term_h);
+        let new_h = desired_inline_height(app.clock_only, term_h);
 
         let (new_y, clear_from, clear_rows) = if old.y.saturating_add(new_h) <= term_h {
             let span_bottom = old.bottom().max(old.y.saturating_add(new_h)).min(term_h);
@@ -475,6 +480,7 @@ fn run_app(cfg: Config, cfg_invalid: bool) -> io::Result<i32> {
     let signals = Arc::new(sig_flags);
 
     let mut app = App::new(cfg.ui_mode, cfg.fullscreen, cfg.hour_12);
+    app.clock_only = cfg.clock_only;
     if cfg_invalid {
         app.set_status(
             "Config file had invalid syntax — using defaults",
@@ -536,7 +542,7 @@ fn event_loop(
 
         // Coalesced SIGWINCH handling (atomic swap collapses bursts of resize signals into one).
         if signals.take_winch() {
-            if let Err(e) = session.handle_resize() {
+            if let Err(e) = session.handle_resize(app) {
                 app.set_status(format!("Resize redraw deferred: {e}"), Instant::now());
             }
         }
@@ -580,11 +586,14 @@ fn event_loop(
     }
 }
 
-fn persist_config(app: &App, include_ui_mode: bool) -> io::Result<()> {
+fn persist_config(app: &App, include_ui_mode: bool, include_clock_only: bool) -> io::Result<()> {
     let mut disk_cfg = Config::load_from(&config::config_path());
     disk_cfg.hour_12 = app.hour_12;
     if include_ui_mode {
         disk_cfg.ui_mode = app.ui_mode;
+    }
+    if include_clock_only {
+        disk_cfg.clock_only = app.clock_only;
     }
     config::save_app_config(&disk_cfg)
 }
@@ -606,14 +615,14 @@ fn handle_effects(
             }
             Effect::ModeChanged => match session.apply_mode(app) {
                 Ok(()) => {
-                    if persist_config(app, true).is_err() {
+                    if persist_config(app, true, true).is_err() {
                         app.set_status("Note: could not write config file", Instant::now());
                     }
                 }
                 Err(e) => app.set_status(format!("Could not switch UI view: {e}"), Instant::now()),
             },
             Effect::SaveConfig { include_ui_mode } => {
-                if persist_config(app, include_ui_mode).is_err() {
+                if persist_config(app, include_ui_mode, false).is_err() {
                     app.set_status("Note: could not write config file", Instant::now());
                 }
             }

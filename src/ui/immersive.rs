@@ -20,7 +20,7 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant, clock: WallClock, them
     let area = frame.area();
     let outer = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(14), Constraint::Length(1)])
+        .constraints([Constraint::Min(15), Constraint::Length(1)])
         .split(area);
 
     let cols = Layout::default()
@@ -36,7 +36,7 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant, clock: WallClock, them
 fn render_left(frame: &mut Frame, area: Rect, app: &App, now: Instant, theme: &Theme) {
     let sections = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(8), Constraint::Min(6)])
+        .constraints([Constraint::Length(9), Constraint::Min(6)])
         .split(area);
 
     let menu_block = Block::default()

@@ -1,6 +1,6 @@
 [package]
 name = "clocktui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Keyboard-first terminal clock, alarms, stopwatch, and timer with Immersive and Simple UI modes"
 license = "MIT"

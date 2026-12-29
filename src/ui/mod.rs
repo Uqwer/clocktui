@@ -3,11 +3,13 @@ pub mod simple;
 
 use std::time::{Duration, Instant};
 
-use ratatui::layout::{Alignment, Rect};
+use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph, Wrap};
 use ratatui::Frame;
+
+use crate::digits::{block_lines, block_width};
 
 use crate::state::{
     format_hms, format_hms_tenths, AlertKind, App, Focus, LeftEntry, MenuItem, Modal, TimerStatus,
@@ -15,9 +17,9 @@ use crate::state::{
 };
 
 pub const IMMERSIVE_MIN_WIDTH: u16 = 72;
-pub const IMMERSIVE_MIN_HEIGHT: u16 = 15;
+pub const IMMERSIVE_MIN_HEIGHT: u16 = 16;
 pub const SIMPLE_MIN_WIDTH: u16 = 56;
-pub const SIMPLE_MIN_HEIGHT: u16 = 13;
+pub const SIMPLE_MIN_HEIGHT: u16 = 14;
 
 #[derive(Debug, Clone, Copy)]
 pub struct WallClock {
@@ -119,29 +121,37 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant, clock: WallClock) {
         Theme::immersive()
     };
 
-    let (min_w, min_h) = if is_simple {
-        (SIMPLE_MIN_WIDTH, SIMPLE_MIN_HEIGHT)
-    } else {
-        (IMMERSIVE_MIN_WIDTH, IMMERSIVE_MIN_HEIGHT)
-    };
-    if area.width < min_w || area.height < min_h {
-        if is_simple && app.inline_viewport {
-            render_too_small_label(
-                frame,
-                area,
-                &theme,
-                format!("Min {}x{} (inline)", min_w, min_h + 1),
-            );
-        } else {
-            render_too_small(frame, area, &theme, min_w, min_h);
+    if app.clock_only {
+        if area.width < 36 || area.height < 6 {
+            render_too_small(frame, area, &theme, 36, 6);
+            return;
         }
-        return;
-    }
-
-    if is_simple {
-        simple::render(frame, app, now, clock, theme);
+        render_clock_only(frame, area, app, now, clock, &theme);
     } else {
-        immersive::render(frame, app, now, clock, theme);
+        let (min_w, min_h) = if is_simple {
+            (SIMPLE_MIN_WIDTH, SIMPLE_MIN_HEIGHT)
+        } else {
+            (IMMERSIVE_MIN_WIDTH, IMMERSIVE_MIN_HEIGHT)
+        };
+        if area.width < min_w || area.height < min_h {
+            if is_simple && app.inline_viewport {
+                render_too_small_label(
+                    frame,
+                    area,
+                    &theme,
+                    format!("Min {}x{} (inline)", min_w, min_h + 1),
+                );
+            } else {
+                render_too_small(frame, area, &theme, min_w, min_h);
+            }
+            return;
+        }
+
+        if is_simple {
+            simple::render(frame, app, now, clock, theme);
+        } else {
+            immersive::render(frame, app, now, clock, theme);
+        }
     }
 
     if app.modal.is_open() {
@@ -150,6 +160,86 @@ pub fn render(frame: &mut Frame, app: &App, now: Instant, clock: WallClock) {
     if let Some(alert) = app.active_alert() {
         render_alert_banner(frame, area, alert, app.modal.is_open(), now, &theme);
     }
+}
+
+fn render_clock_only(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    _now: Instant,
+    clock: WallClock,
+    theme: &Theme,
+) {
+    // Pure centered layout: only the clock (and date) plus a single Back option — no footer clutter.
+    let mut clock_lines: Vec<Line> = Vec::new();
+    if theme.fancy {
+        let (hour, minute, second) = (clock.hour, clock.minute, clock.second);
+        let hhmm = if app.hour_12 {
+            let h12 = match hour % 12 {
+                0 => 12,
+                other => other,
+            };
+            format!("{:02}:{:02}", h12, minute)
+        } else {
+            format!("{:02}:{:02}", hour, minute)
+        };
+        let fits_hms = area.width as usize >= block_width("00:00:00") + 4;
+        let big_text = if fits_hms {
+            format_clock(clock, app.hour_12)
+        } else {
+            hhmm
+        };
+        clock_lines.extend(block_lines(&big_text, theme.accent));
+        let mut meta = Vec::new();
+        if !fits_hms {
+            meta.push(format!("sec {:02}", second));
+        }
+        if app.hour_12 {
+            meta.push(if hour >= 12 {
+                "PM".to_string()
+            } else {
+                "AM".to_string()
+            });
+        }
+        if !meta.is_empty() {
+            clock_lines.push(Line::from(Span::styled(
+                meta.join("  ·  "),
+                Style::default().fg(theme.warn).add_modifier(Modifier::BOLD),
+            )));
+        }
+    } else {
+        clock_lines.push(Line::from(Span::styled(
+            format_clock(clock, app.hour_12),
+            Style::default().add_modifier(Modifier::BOLD),
+        )));
+    }
+
+    // Vertical stack: clock lines, date, spacer, Back button — all centered in the screen.
+    let mut lines = clock_lines;
+    lines.push(Line::from(Span::styled(
+        immersive::format_date(),
+        if theme.fancy {
+            Style::default().fg(Color::White)
+        } else {
+            Style::default()
+        },
+    )));
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        "[ Back ]",
+        theme.selected_style(true),
+    )));
+
+    let content_h = lines.len() as u16;
+    let v = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Min(0),
+            Constraint::Length(content_h),
+            Constraint::Min(0),
+        ])
+        .split(area);
+    frame.render_widget(Paragraph::new(lines).alignment(Alignment::Center), v[1]);
 }
 
 fn render_too_small(frame: &mut Frame, area: Rect, theme: &Theme, min_w: u16, min_h: u16) {
@@ -246,32 +336,24 @@ pub fn left_menu_lines(app: &App, now: Instant, theme: &Theme) -> Vec<Line<'stat
         muted_style,
     )));
 
-    let ui_index = LeftEntry::ALL
+    for (i, entry) in LeftEntry::ALL
         .iter()
-        .position(|e| *e == LeftEntry::UiMode)
-        .unwrap_or(3);
-    let ui_selected = app.left_index == ui_index;
-    lines.push(Line::from(Span::styled(
-        format!(
-            "{}[UI: {}]",
-            if ui_selected { theme.pointer() } else { "  " },
-            app.ui_mode.label()
-        ),
-        theme.selected_style(ui_selected && in_menu_focus),
-    )));
-
-    let help_index = LeftEntry::ALL
-        .iter()
-        .position(|e| *e == LeftEntry::Help)
-        .unwrap_or(4);
-    let help_selected = app.left_index == help_index;
-    lines.push(Line::from(Span::styled(
-        format!(
-            "{}[? Help]",
-            if help_selected { theme.pointer() } else { "  " }
-        ),
-        theme.selected_style(help_selected && in_menu_focus),
-    )));
+        .enumerate()
+        .filter(|(_, e)| e.menu_item().is_none())
+    {
+        let selected = app.left_index == i;
+        let label = match entry {
+            LeftEntry::UiMode => format!("[UI: {}]", app.ui_mode.label()),
+            LeftEntry::ClockOnly => "[Hide left pane]".to_string(),
+            LeftEntry::Help => "[? Help]".to_string(),
+            _ => continue,
+        };
+        let pointer = if selected { theme.pointer() } else { "  " };
+        lines.push(Line::from(Span::styled(
+            format!("{}{}", pointer, label),
+            theme.selected_style(selected && in_menu_focus),
+        )));
+    }
     lines
 }
 
@@ -691,10 +773,11 @@ fn help_lines(theme: &Theme) -> Vec<Line<'static>> {
         "  Esc      Cancel editor without saving / close dialog",
         "  q/Ctrl+C Quit from ANY screen (always restores terminal)",
         "",
-        "Left buttons below menu: [UI: ...] switch Immersive/Simple (timers keep",
-        "running!), [? Help] opens this help. Timers & alarms run in background.",
+        "Buttons: [UI] switch Immersive/Simple · [Hide left pane] clock-only · [? Help]",
+        "In clock-only: Space / Enter / Esc (or arrows) bring the menu back.",
+        "Timers & alarms always run in background and still alert you.",
         "",
-        "Optional keys: v = switch UI, t = 12/24h, r = reset in panel, ? = help.",
+        "Optional keys: v = UI, z = clock-only, t = 12/24h, r = reset, ? = help.",
     ];
     rows.iter()
         .map(|r| Line::from(Span::styled((*r).to_string(), body)))

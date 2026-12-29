@@ -559,7 +559,7 @@ fn full_arrow_enter_space_workflow_without_letter_keys() {
     assert_eq!(app.alarms.len(), 1);
 
     press(&mut app, KeyCode::Left, t0);
-    for _ in 0..4 {
+    for _ in 0..5 {
         press(&mut app, KeyCode::Down, t0);
     }
     assert_eq!(LeftEntry::from_index(app.left_index), LeftEntry::Help);
@@ -596,10 +596,10 @@ fn hour_format_and_alarm_time_display() {
 #[test]
 fn render_minimum_supported_sizes_show_all_menu_buttons_and_panel_rows() {
     let t0 = Instant::now();
-    // Immersive minimum: 72x15; Simple minimum: 56x13.
+    // Immersive minimum: 72x16; Simple fullscreen minimum: 56x14.
     for (mode, w, h) in [
-        (UiMode::Immersive, 72, 15),
-        (UiMode::Simple, 56, 13),
+        (UiMode::Immersive, 72, 16),
+        (UiMode::Simple, 56, 14),
         (UiMode::Immersive, 80, 24),
         (UiMode::Simple, 80, 16),
     ] {
@@ -630,6 +630,10 @@ fn render_minimum_supported_sizes_show_all_menu_buttons_and_panel_rows() {
                 text.contains("[? Help]"),
                 "{mode:?} {w}x{h} Help button visible"
             );
+            assert!(
+                text.contains("[Hide left pane]"),
+                "{mode:?} {w}x{h} clock-only button visible"
+            );
             // Panel must render content (not just borders).
             assert!(
                 text.contains("["),
@@ -643,10 +647,10 @@ fn render_minimum_supported_sizes_show_all_menu_buttons_and_panel_rows() {
 fn below_minimum_sizes_show_clean_too_small_not_half_menus() {
     let t0 = Instant::now();
     for (mode, w, h) in [
-        (UiMode::Immersive, 70, 14),
-        (UiMode::Immersive, 71, 15),
-        (UiMode::Simple, 55, 13),
-        (UiMode::Simple, 56, 12),
+        (UiMode::Immersive, 70, 15),
+        (UiMode::Immersive, 71, 16),
+        (UiMode::Simple, 55, 14),
+        (UiMode::Simple, 56, 13),
         (UiMode::Immersive, 1, 1),
     ] {
         let backend = TestBackend::new(w, h);
@@ -704,10 +708,10 @@ fn simple_mode_has_no_colors_and_no_alert_motion() {
 }
 
 #[test]
-fn inline_too_small_notice_shows_56x14_not_56x13() {
+fn inline_too_small_notice_shows_56x15_and_clock_only_fits() {
     let t0 = Instant::now();
-    // Inline viewport with box height 12 (terminal height 13 reserving 1 prompt row):
-    let backend = TestBackend::new(56, 12);
+    // Inline viewport with box height 13 (terminal height 14 reserving 1 prompt row):
+    let backend = TestBackend::new(56, 13);
     let mut term = Terminal::new(backend).unwrap();
     let mut app = App::new(UiMode::Simple, false, false);
     app.inline_viewport = true;
@@ -715,13 +719,13 @@ fn inline_too_small_notice_shows_56x14_not_56x13() {
         .unwrap();
     let text = buffer_string(&term);
     assert!(
-        text.contains("Min 56x14"),
-        "inline notice must state 56x14, got:\n{text}"
+        text.contains("Min 56x15"),
+        "inline notice must state 56x15, got:\n{text}"
     );
-    assert!(!text.contains("Min 56x13"));
+    assert!(!text.contains("Min 56x14 (inline)"));
 
-    // Fullscreen Simple at 13x56 renders full UI cleanly.
-    let backend2 = TestBackend::new(56, 13);
+    // Fullscreen Simple at 14x56 renders full UI cleanly.
+    let backend2 = TestBackend::new(56, 14);
     let mut term2 = Terminal::new(backend2).unwrap();
     let app2 = App::new(UiMode::Simple, true, false);
     term2
@@ -730,7 +734,126 @@ fn inline_too_small_notice_shows_56x14_not_56x13() {
     let text2 = buffer_string(&term2);
     assert!(
         text2.contains("[UI: Simple]"),
-        "fullscreen 56x13 renders full UI"
+        "fullscreen 56x14 renders full UI"
+    );
+}
+
+#[test]
+fn clock_only_hides_left_and_restores_via_keys_while_timers_alert() {
+    let t0 = Instant::now();
+    let mut app = App::new(UiMode::Immersive, false, false);
+    app.timer.load_duration(Duration::from_secs(1));
+    app.timer.toggle(t0);
+
+    // Toggle clock-only via arrow-reachable [Hide left pane] menu button (index 4).
+    for _ in 0..4 {
+        press(&mut app, KeyCode::Down, t0);
+    }
+    assert_eq!(LeftEntry::from_index(app.left_index), LeftEntry::ClockOnly);
+    let fx = press(&mut app, KeyCode::Enter, t0);
+    assert_eq!(fx, vec![Effect::ModeChanged]);
+    assert!(app.clock_only);
+
+    let backend = TestBackend::new(80, 10);
+    let mut term = Terminal::new(backend).unwrap();
+    term.draw(|f| ui::render(f, &app, t0, wc(14, 32, 7)))
+        .unwrap();
+    let text = buffer_string(&term);
+    assert!(!text.contains("Stopwatch"), "menu hidden in clock-only");
+    assert!(!text.contains("[Hide left pane]"), "left buttons hidden");
+    assert!(text.contains("[ Back ]"), "Back option visible");
+    assert!(
+        !text.contains("show menu") && !text.contains("? help"),
+        "extra footer hints hidden in clock-only"
+    );
+
+    // Verify Back button and clock are both horizontally centered (within 1 col tolerance).
+    let lines_vec: Vec<&str> = text.lines().collect();
+    let back_row = lines_vec
+        .iter()
+        .position(|l| l.contains("[ Back ]"))
+        .unwrap();
+    let back_char_col = lines_vec[back_row].chars().position(|c| c == '[').unwrap();
+    let clock_row = back_row - 4; // block row above date & blank spacer
+    let cchars: Vec<char> = lines_vec[clock_row].chars().collect();
+    let clock_first_col = cchars.iter().position(|&c| c != ' ').unwrap();
+    let clock_last_col = cchars.iter().rposition(|&c| c != ' ').unwrap();
+    let back_center = back_char_col as f64 + 4.0;
+    let clock_center = (clock_first_col + clock_last_col) as f64 / 2.0;
+    let _ = back_row;
+    assert!(
+        (back_center - clock_center).abs() <= 1.0,
+        "Back and clock not aligned at same horizontal center: back={back_center}, clock={clock_center}\n{text}"
+    );
+    assert!(
+        (clock_center - 40.0).abs() <= 2.0,
+        "clock not horizontally centered in 80-col area: center={clock_center}"
+    );
+
+    // Timer still runs in clock-only and fires alert banner above clock-only!
+    app.tick(t0 + Duration::from_secs(1), 14, 32, 100);
+    term.draw(|f| ui::render(f, &app, t0 + Duration::from_secs(1), wc(14, 32, 8)))
+        .unwrap();
+    let alert_text = buffer_string(&term);
+    assert!(
+        alert_text.contains("TIMER FINISHED"),
+        "alert visible in clock-only"
+    );
+    assert!(app.clock_only, "alert does not exit clock-only view");
+
+    // Space dismisses the alert first (standard alert priority), still in clock-only.
+    press(&mut app, KeyCode::Char(' '), t0 + Duration::from_secs(2));
+    assert!(app.clock_only);
+    assert!(app.active_alert().is_none());
+
+    // Next Space (activates Back) brings left menu back and emits ModeChanged.
+    let fx2 = press(&mut app, KeyCode::Char(' '), t0 + Duration::from_secs(3));
+    assert_eq!(fx2, vec![Effect::ModeChanged]);
+    assert!(!app.clock_only);
+    let backend2 = TestBackend::new(80, 20);
+    let mut term2 = Terminal::new(backend2).unwrap();
+    term2
+        .draw(|f| ui::render(f, &app, t0 + Duration::from_secs(3), wc(14, 32, 10)))
+        .unwrap();
+    let restored = buffer_string(&term2);
+    assert!(
+        restored.contains("Stopwatch"),
+        "menu visible after restoring"
+    );
+
+    // Optional z shortcut toggles both ways.
+    press(&mut app, KeyCode::Char('z'), t0 + Duration::from_secs(4));
+    assert!(app.clock_only);
+    press(&mut app, KeyCode::Char('z'), t0 + Duration::from_secs(5));
+    assert!(!app.clock_only);
+
+    // Height centering: on a tall 80x24 screen with no alert, blank rows above and below
+    // the clock+Back stack must be balanced within 1 row (and Back sits below middle).
+    app.clock_only = true;
+    let tall_backend = TestBackend::new(80, 24);
+    let mut tall_term = Terminal::new(tall_backend).unwrap();
+    tall_term
+        .draw(|f| ui::render(f, &app, t0, wc(14, 32, 7)))
+        .unwrap();
+    let tall_text = buffer_string(&tall_term);
+    let tall_lines: Vec<&str> = tall_text.lines().collect();
+    let first_content_row = tall_lines
+        .iter()
+        .position(|l| l.chars().any(|c| c != ' '))
+        .expect("non-empty clock-only content");
+    let back_row_tall = tall_lines
+        .iter()
+        .position(|l| l.contains("[ Back ]"))
+        .expect("Back visible");
+    let top_blank = first_content_row;
+    let bottom_blank = (tall_lines.len() - 1).saturating_sub(back_row_tall);
+    assert!(
+        (top_blank as i32 - bottom_blank as i32).abs() <= 1,
+        "height not centered: top_blank={top_blank}, bottom_blank={bottom_blank}\n{tall_text}"
+    );
+    assert!(
+        tall_text.trim().contains("[ Back ]") && !tall_text.contains("q quit"),
+        "only clock + Back shown (no footer hints)"
     );
 }
 

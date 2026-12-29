@@ -91,7 +91,7 @@ Every screen has the same layout and mental model:
 | `Space` | Menu (or UI Mode button) | Select highlighted item (same as `Enter`) |
 | `Esc` | Time editor | Cancel without saving |
 | `Esc` | Alarm actions / Help dialog | Close dialog |
-| `Esc` | Panel (no dialog open) | Return to menu (or dismiss an active alert first — see § 8) |
+| `Esc` | Panel (no dialog open) | Return to menu (or dismiss an active alert first — see § 9) |
 | `Space` / `Esc` | Anywhere while alert active | **Silence & dismiss alert** (even when a dialog is open — dialog stays open) |
 | `q` / `Ctrl+C` | Anywhere | Quit immediately and restore terminal state |
 
@@ -100,6 +100,7 @@ Every screen has the same layout and mental model:
 | Key | Action |
 |-----|--------|
 | `v` | Switch between Immersive and Simple UI immediately |
+| `z` | Toggle **clock-only view** (hide left menu / show menu again) |
 | `t` | Toggle clock & alarm display between 24-hour and 12-hour (AM/PM) |
 | `r` | Reset timer or stopwatch when its panel is focused |
 | `?` | Open Help overlay |
@@ -183,14 +184,45 @@ Each alarm row shows `[ON ]` or `[OFF]`, the time, and a label (`Wake up` for th
 
 ---
 
-## 6. Choosing Between Immersive and Simple UI
+## 6. Clock-Only View (Hide the Left Side)
+
+Want just the clock on screen — no menu, no panels — e.g. as an ambient clock on a second monitor or in a tiny terminal corner?
+
+![Clock-only view](screenshots/clock-only.png)
+
+### Turn clock-only ON
+
+Choose whichever is easiest:
+
+1. **With arrows + Enter/Space (no shortcuts to memorize):** on the left menu press `↑`/`↓` to highlight **`[Hide left pane]`** (below `[UI: ...]`), then press **`Enter`** or **`Space`**.
+2. **Optional letter shortcut:** press **`z`**.
+3. **From the command line:** run `clocktui --clock-only` (launch-only flag; doesn't overwrite saved setting by itself).
+
+### Turn clock-only OFF (bring the left menu back)
+
+Clock-only mode displays **only the centered clock (with date) and a centered `[ Back ]` button** — no footer hints or extra lines:
+
+- Press **`Enter`** or **`Space`** to select **Back** and return to the full two-pane menu.
+- Press **`Esc`** for a quick Back shortcut too (and optional **`z`** toggles).
+- `q` and `Ctrl+C` still quit cleanly from anywhere.
+
+### Good to know in clock-only mode
+
+- **Timers, stopwatch, and alarms keep running.** You can start a timer or arm an alarm, switch to clock-only view, and forget about the panels.
+- **Alerts still reach you:** when a timer finishes or an alarm hits, sound plays and the alert banner appears on top of the clock. `Space` dismisses the alert *without* leaving clock-only mode — press `Space` again afterwards to bring back the menu.
+- **Simple inline shrinks to fit:** in Simple UI, clock-only mode automatically makes the inline box compact (just clock, date, and hint line) instead of occupying the full tool panel height.
+- **Saved preference:** toggling via the menu button or `z` saves `clock_only` to `config.toml` for next launch (in-app restore also saves `clock_only = false`). `--clock-only` is launch-only and never overwrites your saved file on its own.
+
+---
+
+## 7. Choosing Between Immersive and Simple UI
 
 ### Immersive UI (default)
 - Takes over the **alternate screen** (your shell screen is hidden cleanly while running and restored when you quit).
 - Large Unicode block digits (`█` — works in every font, no Nerd Font required), cyan accents, green running indicators, progress bar, pulsing alert border while sound rings.
 
 ### Simple UI
-- Draws **inline in your normal terminal** just below your prompt (13-row box + 1 prompt row above = minimum terminal height **14 rows**). Your shell history stays visible above it, and quitting leaves a clean final frame with your next prompt below it. Use `--fullscreen` if you prefer Simple fullscreen (`56×13` minimum).
+- Draws **inline in your normal terminal** just below your prompt (14-row UI box + 1 prompt row above = minimum terminal height **15 rows**). Your shell history stays visible above it, and quitting leaves a clean final frame with your next prompt below it. Use `--fullscreen` if you prefer Simple fullscreen (`56×14` minimum).
 - Plain text digits, monochrome terminal-default colors, static alert banner — **no color themes, no animations, no flashing or strobing**. Ideal for SSH, low-distraction focus, photosensitivity/reduced-motion needs, and screen readers (keeps hardware cursor on the footer line).
 
 ### Ways to switch
@@ -206,15 +238,15 @@ Switching UI modes **never resets, pauses, or drops** a running timer, stopwatch
 
 ---
 
-## 7. Clock Display Format (12h vs 24h)
+## 8. Clock Display Format (12h vs 24h)
 
 - Default is **24-hour** (`14:05:09`).
 - Press **`t`** (when no dialog is open) to toggle between 24-hour and **12-hour AM/PM** (`02:05:09 PM`). This affects the right-side clock and alarm times shown in the list; the `HH:MM` editor remains 24-hour.
-- Your `t` preference **is saved** to `hour_12 = true/false` in the config file. You can also set `hour_12` directly by editing the config file (see § 10).
+- Your `t` preference **is saved** to `hour_12 = true/false` in the config file. You can also set `hour_12` directly by editing the config file (see § 11).
 
 ---
 
-## 8. Alerts, Sound & Dismissing
+## 9. Alerts, Sound & Dismissing
 
 ### What you hear and see
 
@@ -260,7 +292,7 @@ clocktui --test-sound
 
 ---
 
-## 9. Quitting & Terminal Safety
+## 10. Quitting & Terminal Safety
 
 - Press **`q`** or **`Ctrl+C`** at any time — even inside an editor, Help, alarm menu, or while an alert is ringing — to quit.
 - `Esc` is **safe**: it only cancels dialogs/edits or silences alerts, never force-quits the app unexpectedly from menu/panel.
@@ -273,7 +305,7 @@ clocktui --test-sound
 
 ---
 
-## 10. Configuration File
+## 11. Configuration File
 
 Location (follows XDG Base Directory specification):
 
@@ -286,6 +318,7 @@ Written **atomically** (safe against partial writes) and only when you change se
 ui_mode = "immersive" # "immersive" or "simple"
 hour_12 = false       # false = 24h clock, true = 12h AM/PM
 fullscreen = false    # true = run Simple mode in fullscreen alternate screen too
+clock_only = false    # true = start with left menu hidden (clock-only view)
 ```
 
 Notes:
@@ -296,13 +329,14 @@ Alarms, timer duration, and stopwatch laps are **session-only** in v1 — quitti
 
 ---
 
-## 11. Terminal Size & Accessibility Tips
+## 12. Terminal Size & Accessibility Tips
 
 | Mode | Minimum comfortable size | What happens below minimum |
 |---|---|---|
-| Immersive | **72 × 15** columns × rows | Clean centered `"Terminal too small — Min 72x15"` box (no hidden buttons) |
-| Simple inline | **56 × 14** (13-row UI + 1 prompt row) | Clean `"Min 56x14 (inline)"` notice inside reserved box |
-| Simple fullscreen | **56 × 13** | Clean `"Min 56x13"` notice |
+| Immersive | **72 × 16** columns × rows | Clean `"Terminal too small"` notice with exact minimum (no hidden buttons) |
+| Simple inline | **56 × 15** (14-row UI + 1 prompt row) | Clean `"Min 56x15 (inline)"` notice inside reserved box |
+| Simple fullscreen | **56 × 14** | Clean `"Min 56x14"` notice |
+| Clock-only (fullscreen / inline) | **36 × 6** / **36 × 7** (1 prompt row above) | Clean `"Min 36x6"` notice |
 
 Simply resize your terminal larger and the full UI reappears immediately — timers and alarms keep running while you resize.
 
@@ -312,7 +346,7 @@ Simply resize your terminal larger and the full UI reappears immediately — tim
 
 ---
 
-## 12. Quick Troubleshooting FAQ
+## 13. Quick Troubleshooting FAQ
 
 | Question | Answer |
 |---|---|

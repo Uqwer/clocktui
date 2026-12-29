@@ -11,6 +11,7 @@ OPTIONS:
     --simple                  Shorthand for --ui simple
     --immersive               Shorthand for --ui immersive
     --fullscreen              Use fullscreen alternate screen even in Simple mode
+    --clock-only              Start in clock-only view (centered clock + Back option; Enter/Esc goes back)
     --test-sound              Play the alert chime once and exit (no TUI)
     -V, --version             Print version and exit
     -h, --help                Print this help
@@ -28,6 +29,7 @@ CONTROLS (arrows + Enter + Space work everywhere):
 pub struct CliOverrides {
     pub ui_mode: Option<UiMode>,
     pub fullscreen: bool,
+    pub clock_only: bool,
     pub test_sound: bool,
     pub version: bool,
     pub help: bool,
@@ -52,6 +54,7 @@ where
             "--simple" => out.ui_mode = Some(UiMode::Simple),
             "--immersive" => out.ui_mode = Some(UiMode::Immersive),
             "--fullscreen" => out.fullscreen = true,
+            "--clock-only" => out.clock_only = true,
             "--test-sound" => out.test_sound = true,
             "-V" | "--version" => out.version = true,
             "-h" | "--help" => out.help = true,
@@ -106,6 +109,7 @@ mod tests {
         assert!(parse_from(["--version"]).unwrap().version);
         assert!(parse_from(["-V"]).unwrap().version);
         assert!(!CliOverrides::default().version);
+        assert!(parse_from(["--clock-only"]).unwrap().clock_only);
     }
 
     #[test]

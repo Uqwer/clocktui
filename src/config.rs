@@ -14,6 +14,7 @@ pub struct Config {
     pub ui_mode: UiMode,
     pub hour_12: bool,
     pub fullscreen: bool,
+    pub clock_only: bool,
 }
 
 impl Default for Config {
@@ -22,6 +23,7 @@ impl Default for Config {
             ui_mode: UiMode::Immersive,
             hour_12: false,
             fullscreen: false,
+            clock_only: false,
         }
     }
 }
@@ -54,6 +56,9 @@ impl Config {
         }
         if overrides.fullscreen {
             self.fullscreen = true;
+        }
+        if overrides.clock_only {
+            self.clock_only = true;
         }
     }
 }
@@ -285,6 +290,7 @@ mod tests {
             ui_mode: UiMode::Simple,
             hour_12: true,
             fullscreen: false,
+            clock_only: true,
         };
         cfg.save_to(&path).unwrap();
         assert_eq!(Config::load_from(&path), cfg);
@@ -311,10 +317,12 @@ mod tests {
             ui_mode: UiMode::Simple,
             hour_12: false,
             fullscreen: false,
+            clock_only: false,
         };
         cfg.apply_overrides(&CliOverrides {
             ui_mode: Some(UiMode::Immersive),
             fullscreen: true,
+            clock_only: false,
             test_sound: false,
             version: false,
             help: false,

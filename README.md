@@ -20,6 +20,10 @@ with no runtime dependencies.
 |---|---|
 | ![Alarms panel with ON and OFF alarms](docs/screenshots/immersive-alarms.png) | ![Stopwatch running with lap list](docs/screenshots/immersive-stopwatch.png) |
 
+**Clock-only view** (only centered clock and highlighted `[ Back ]` button — no footer hints; timers/alarms still run and alert):
+
+![Clock-only view showing just the clock](docs/screenshots/clock-only.png)
+
 📖 **[Read the full How to Use guide](docs/HOW_TO_USE.md)** — step-by-step arrow/Enter/Space walkthroughs for every feature, alert & sound behavior, UI modes, configuration, accessibility tips, and troubleshooting.
 
 ## Debian / Ubuntu `.deb` Package (APT)
@@ -33,7 +37,7 @@ packaging/build-deb.sh
 This builds a release binary, stages FHS-compliant files (stripped binary, gzipped man page, docs, desktop launcher, Debian copyright & changelog), computes exact versioned shared-library `Depends` via `dpkg-shlibdeps` (plus `Recommends` for audio players so `apt` offers chime support out of the box), and outputs:
 
 ```text
-target/debian/clocktui_0.1.0-1_amd64.deb
+target/debian/clocktui_0.1.1-1_amd64.deb
 ```
 
 ### Install / remove with APT
@@ -42,7 +46,7 @@ On Debian 13 (trixie) or Ubuntu with `apt`:
 
 ```bash
 # From inside the clocktui repo directory — apt resolves dependencies automatically:
-sudo apt install ./target/debian/clocktui_0.1.0-1_amd64.deb
+sudo apt install ./target/debian/clocktui_0.1.1-1_amd64.deb
 
 # Then run it:
 clocktui
@@ -82,11 +86,12 @@ clocktui
 | `--ui immersive` / `--immersive` | Launch in Immersive UI for this run |
 | `--ui simple` / `--simple` | Launch in Simple UI for this run |
 | `--fullscreen` | Use fullscreen alternate screen even for Simple mode (this run) |
+| `--clock-only` | Start in clock-only view — **centered clock + Back button only** (Enter/Space/Esc goes Back) |
 | `--test-sound` | Play the chime once via audio player (or bell fallback) and exit |
 | `-V`, `--version` | Print version number and exit |
 | `-h`, `--help` | Print help |
 
-**Launch-only flags:** `--ui` / `--simple` / `--immersive` / `--fullscreen` never overwrite your saved `ui_mode` or `fullscreen` in `config.toml` — even if you later press `t` to change 12/24h format. Your saved `ui_mode` only changes when you explicitly switch modes inside the app (`[UI]` button or `v`). (Toggling 12/24h with `t` does save `hour_12`, merged with the existing config file on disk.)
+**Launch-only flags:** `--ui` / `--simple` / `--immersive` / `--fullscreen` / `--clock-only` never overwrite your saved `ui_mode`, `fullscreen`, or `clock_only` in `config.toml` — even if you later press `t` to change 12/24h format. Your saved `ui_mode` only changes when you explicitly switch modes inside the app (`[UI]` button or `v`). (Toggling 12/24h with `t` does save `hour_12`, merged with the existing config file on disk.)
 
 ## Controls
 
@@ -101,13 +106,22 @@ Every feature works with **arrows, Enter, and Space** alone:
 | `Esc` | Cancel editor without saving / close dialog. **When alert active:** silence & dismiss alert (leaves an open editor open). |
 | `q` / `Ctrl+C` | **Quit from any screen** (including open editors/dialogs), restoring terminal state |
 
-Optional convenience shortcuts: `v` switch UI mode, `t` toggle 12/24-hour format, `r` reset timer/stopwatch when its panel is focused, `?` help overlay. Ctrl-modified keys other than `Ctrl+C` (e.g. `Ctrl+Q`, `Ctrl+W`, `Ctrl+T`) are ignored so they never trigger plain-letter actions. Signals (`SIGTERM`, `SIGHUP`, external `SIGINT`) also restore your terminal cleanly before exiting.
+Optional convenience shortcuts: `v` switch UI mode, `z` toggle clock-only view, `t` toggle 12/24-hour format, `r` reset timer/stopwatch when its panel is focused, `?` help overlay. `Ctrl`-modified keys other than `Ctrl+C` (e.g. `Ctrl+Q`, `Ctrl+W`, `Ctrl+T`) are ignored so they never trigger plain-letter actions. Signals (`SIGTERM`, `SIGHUP`, external `SIGINT`) also restore your terminal cleanly before exiting.
+
+### Clock-only view (hide left side)
+
+Want just a big clean clock on screen without the menu/panel? Toggle **clock-only mode**:
+
+- **Enter:** highlight **`[Hide left pane]`** in the left menu (below `[UI: ...]`) with `↑`/`↓` and press `Enter` or `Space` (or press `z`, or launch `clocktui --clock-only`).
+- **Exit (Back):** clock-only mode shows **only the centered clock and a centered `[ Back ]` option** — all footer hints and other text are hidden. Press **`Enter`** or **`Space`** on Back (or **`Esc`**) to return to the full menu. (`z` also toggles.)
+- **Works everywhere:** available in Immersive (centered block clock) and Simple (centered plain clock, inline box automatically shrinks to compact height!). Timers and alarms keep running in the background and still show alert banners and play sound while left side is hidden. Explicit in-app toggles save `clock_only` to config; `--clock-only` is a launch-only flag.
 
 ### Left Menu Buttons
 
-Below **Alarms / Stopwatch / Timer** (separated by a divider) are two arrow-selectable buttons:
+Below **Alarms / Stopwatch / Timer** (separated by a divider) are three arrow-selectable buttons:
 
 - **`[UI: Immersive]` / `[UI: Simple]`** — switch UI modes with `Enter` or `Space`. Running timers, stopwatches, and alarms **keep running uninterrupted**.
+- **`[Hide left pane]`** — enter clock-only view (centered clock + Back button only).
 - **`[? Help]`** — open keyboard help (`Enter`, `Space`, `Esc`, or `←` closes it).
 
 ## Features
@@ -144,7 +158,7 @@ Both modes share the **same left menu**, **same right clock**, and **identical k
 | Colors & motion | Accent theme, progress bar, pulsing alert border while ringing | Monochrome terminal-default colors, static alert banner — **zero flashing/strobing** |
 | Best for | Ambient display, focus sessions | Minimalists, SSH, screen readers (hardware cursor kept on footer), reduced-motion users |
 
-**Minimum comfortable terminal sizes:** Immersive `72×15`, Simple **fullscreen** `56×13`, Simple **inline** `56×14` (13 rows for the UI box + 1 row above it reserved for your shell prompt). Below that (or too narrow), a clean `"Terminal too small"` notice is drawn with the accurate minimum (inline shows `Min 56x14 (inline)`) instead of clipping buttons or leaving hidden focusable rows.
+**Minimum comfortable terminal sizes:** Immersive `72×16`, Simple **fullscreen** `56×14`, Simple **inline** `56×15` (14-row UI box + 1 row above for your shell prompt; notice shows `Min 56x15 (inline)`). Clock-only view fits tiny windows (**36×6** fullscreen / **36×7** inline)! Below minimum, a clean resize notice is drawn instead of clipping buttons.
 
 **Inline placement & resize safety:**
 - Simple inline mode reserves 1 row above the box for the prompt and anchors strictly below it. When space below the prompt is insufficient, it scrolls the screen up by the exact number of lines **from the bottom row** — history/prompt lines move into terminal **scrollback**, never overwritten or erased in place (verified across prompt rows `0..23` on 24-row terminals and `0..15` on 16-row terminals).
@@ -185,12 +199,13 @@ Path: `$XDG_CONFIG_HOME/clocktui/config.toml` or `~/.config/clocktui/config.toml
 ui_mode = "immersive" # or "simple"
 hour_12 = false
 fullscreen = false
+clock_only = false
 ```
 
 ## Testing
 
 ```bash
-cargo test                                 # 42 unit, parser, state-machine, sound-process & render tests
+cargo test                                 # 43 unit, parser, state-machine, sound-process & render tests
 cargo clippy --all-targets -- -D warnings  # zero lint warnings
 cargo build --release
 ```
@@ -209,7 +224,8 @@ Covers:
 - `SIGTERM` / `SIGINT` / `SIGHUP` terminal restoration and conventional `128+sig` exit codes
 - Terminal hangup (closing PTY master without keys or signals) in Immersive direct session leader, Simple inline session leader, and shell-parent modes: clean exit in milliseconds, no leftover process, zero CPU spin
 - Watchdog force-termination when `SIGTERM` arrives while main thread is blocked in an unanswered `ESC[6n` query (exit code `143` in ~0.5s)
-- Honest inline minimum-size notice (`Min 56x14 (inline)` at 56×13 inline vs full Simple UI at 56×14)
+- Honest inline minimum-size notice (`Min 56x15 (inline)` at 56×14 inline vs full Simple UI at 56×15)
+- Clock-only view (`--clock-only`, `[Hide left pane]` button, centered `[ Back ]` button restores menu via `Enter`/`Space`/`Esc`, height & horizontal centering assertions, `z` shortcut, config persistence, background timer alerts while hidden)
 - Repeated Immersive↔Simple round trips (no stacked/duplicate inline frames; prompt lands below preserved UI frame on exit)
 - Prompt-row sweep (`0, 4, 8..20, 22, 23` on 24-row terminals and `0..15` on 16-row terminals) for **both** direct `--simple` launch and live Immersive→Simple switches — zero lost prompt/history lines (screen or scrollback), zero overlap
 - Bell fallback when an on-`PATH` `paplay` exits non-zero (checks actual `0x07` bytes)
