@@ -1,0 +1,21 @@
+Package: clocktui
+Version: 0.1.1-1
+Architecture: amd64
+Maintainer: Uqwer <91691619+Uqwer@users.noreply.github.com>
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2)
+Recommends: pulseaudio-utils | pipewire-bin | alsa-utils
+Filename: pool/main/c/clocktui/clocktui_0.1.1-1_amd64.deb
+Size: 536126
+MD5sum: fd4bc9b3211927531d4fdca52b2c197f
+SHA1: 97f2fd55c55ef82580078016847119e5383a9946
+SHA256: 51b7f805df56394d50636b7b184c6253f7eaf99a81845a8c8d11fae21b758417
+Section: utils
+Priority: optional
+Homepage: https://github.com/Uqwer/clocktui
+Description: Keyboard-first terminal clock, alarms, stopwatch, and timer TUI
+ A terminal user interface (TUI) with a live clock on the right and a menu on
+ the left for alarms, a stopwatch, and a countdown timer. Fully operable with
+ arrow keys, Enter, and Space. Includes Immersive (fullscreen, block digits)
+ and Simple (inline, monochrome, no-flash) UI modes, and plays chime alerts
+ with terminal bell fallback.
+

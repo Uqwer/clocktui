@@ -1,0 +1,95 @@
+name: Update signed APT repository
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apt-repo-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish-apt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-apt-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build .deb package
+        run: ./packaging/build-deb.sh
+
+      - name: Import APT signing key and build signed repository
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          PAGES_BASE_URL: https://uqwer.github.io/clocktui
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg-apt"
+          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          PASS_FILE="$RUNNER_TEMP/apt-passphrase"
+          printf '%s' "$APT_GPG_PASSPHRASE" > "$PASS_FILE"
+          chmod 600 "$PASS_FILE"
+          export GPG_PASSPHRASE_FILE="$PASS_FILE"
+
+          KEY_ID="$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr"{print $10; exit}')"
+          DEB_DIR="$RUNNER_TEMP/debs"
+          mkdir -p "$DEB_DIR"
+          find target/debian -maxdepth 1 -name '*.deb' -exec cp {} "$DEB_DIR/" \;
+          # Match release tag version to Cargo version when built from a release tag.
+          ./packaging/build-apt-repo.sh \
+            --input "$DEB_DIR" \
+            --output "$RUNNER_TEMP/apt-repo" \
+            --key "$KEY_ID" \
+            --base-url "$PAGES_BASE_URL"
+
+      - name: Publish signed repository to gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_BASE_URL: https://uqwer.github.io/clocktui
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg-apt"
+          SITE="$RUNNER_TEMP/site-git"
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SITE"
+          cd "$SITE"
+          if git ls-remote --exit-code origin gh-pages >/dev/null 2>&1; then
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+          fi
+          # Replace published repo directories cleanly with freshly built signed tree.
+          rm -rf dists pool key.gpg key.asc index.html
+          cp -r "$RUNNER_TEMP/apt-repo"/. .
+          # Keep the public key files on the branch as well (copied into root by build script).
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "APT repository already up to date."
+          else
+            git commit -m "Update signed APT repository"
+            git push origin gh-pages
+          fi
+
+      - name: Cleanup signing materials
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/gnupg-apt" "$RUNNER_TEMP/apt-passphrase"

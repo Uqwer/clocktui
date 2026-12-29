@@ -1,0 +1,14 @@
+Origin: clocktui
+Label: clocktui
+Suite: stable
+Codename: stable
+Date: Tue, 29 Dec 2026 19:54:39 +0000
+Architectures: amd64
+Components: main
+Description: clocktui APT repository (clock, alarms, stopwatch, timer TUI)
+MD5Sum:
+ 2a6ae4e400e122eb1f26f340c7858528 944 main/binary-amd64/Packages
+ 8148b1a917ef11a7e571ff7808bde503 630 main/binary-amd64/Packages.gz
+SHA256:
+ 416e9555103b13368a130a51ce63bf24dae30132da591142d54fa2ea1d73a89a 944 main/binary-amd64/Packages
+ 48b70194d33455a7f366b71b057671833a5936a2ece6ffb5d7313b891d7de529 630 main/binary-amd64/Packages.gz

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=clocktui
+GenericName=Clock, Alarms, Timer and Stopwatch
+Comment=Keyboard-first clock, alarms, timer, and stopwatch in your terminal
+Exec=clocktui
+Icon=utilities-terminal
+Terminal=true
+Categories=Utility;
+Keywords=clock;timer;alarm;stopwatch;terminal;tui;

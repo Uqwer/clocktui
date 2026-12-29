@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>clocktui APT Repository</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1f2328}
+pre{background:#f6f8fa;padding:1rem;border-radius:6px;overflow-x:auto;border:1px solid #d0d7de}
+code{font-family:ui-monospace,monospace}
+h1,h2{color:#0969da}
+.card{border:1px solid #d0d7de;border-radius:8px;padding:1rem 1.25rem;margin:1rem 0}
+</style>
+</head>
+<body>
+<h1>clocktui — Signed APT Repository</h1>
+<p>Keyboard-first terminal clock, alarms, stopwatch, and timer TUI (Rust + ratatui).</p>
+
+<div class="card">
+<h2>Install via APT (Debian 13+ / glibc ≥ 2.39)</h2>
+<pre><code># 1. Add the signing public key
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://uqwer.github.io/clocktui/key.gpg | sudo tee /etc/apt/keyrings/clocktui.gpg &gt; /dev/null
+
+# 2. Add the signed APT repository
+echo "deb [signed-by=/etc/apt/keyrings/clocktui.gpg] https://uqwer.github.io/clocktui stable main" | sudo tee /etc/apt/sources.list.d/clocktui.list
+
+# 3. Install
+sudo apt update
+sudo apt install clocktui</code></pre>
+<p>Verify the key fingerprint yourself (see below) with:
+<code>gpg --show-keys /etc/apt/keyrings/clocktui.gpg</code></p>
+</div>
+
+<h2>Signing key</h2>
+<p>Fingerprint: <code>9A57C7385827CA9AAD91CD7DF96FD65410470DFA</code></p>
+<p>Public key files: <a href="key.gpg">key.gpg</a> · <a href="key.asc">key.asc</a></p>
+
+<h2>Direct .deb download</h2>
+<p><a href="pool/main/c/clocktui/clocktui_0.1.1-1_amd64.deb">clocktui_0.1.1-1_amd64.deb</a> (install with <code>sudo apt install ./clocktui_0.1.1-1_amd64.deb</code>).</p>
+
+<p>Source, screenshots &amp; How to Use guide: <a href="https://github.com/Uqwer/clocktui">github.com/Uqwer/clocktui</a></p>
+</body>
+</html>
