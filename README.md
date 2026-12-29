@@ -26,9 +26,49 @@ with no runtime dependencies.
 
 📖 **[Read the full How to Use guide](docs/HOW_TO_USE.md)** — step-by-step arrow/Enter/Space walkthroughs for every feature, alert & sound behavior, UI modes, configuration, accessibility tips, and troubleshooting.
 
-## Debian / Ubuntu `.deb` Package (APT)
+## Public Signed APT Repository & `.deb` (Debian 13+ / Ubuntu 24.04+)
 
-`clocktui` ships a reproducible Debian packaging script (`packaging/build-deb.sh`) that needs **no root or sudo** to build:
+### Option 1 — Install via signed APT repository (auto-updates with `apt upgrade`)
+
+`clocktui` is available from a **public, GPG-signed APT repository** on GitHub Pages (**[landing page](https://uqwer.github.io/clocktui/)**). APT verifies the signature and package hashes — **no `trusted=yes` or insecure flags needed**.
+
+```bash
+# 1. Download and install the signing public key
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://uqwer.github.io/clocktui/key.gpg | sudo tee /etc/apt/keyrings/clocktui.gpg > /dev/null
+
+# 2. Add the signed APT repository
+echo "deb [signed-by=/etc/apt/keyrings/clocktui.gpg] https://uqwer.github.io/clocktui stable main" | sudo tee /etc/apt/sources.list.d/clocktui.list
+
+# 3. Install
+sudo apt update
+sudo apt install clocktui
+
+# Run it (man clocktui for the manual page):
+clocktui
+
+# Uninstall later (optionally remove repo & key too):
+sudo apt remove clocktui
+sudo rm -f /etc/apt/sources.list.d/clocktui.list /etc/apt/keyrings/clocktui.gpg
+```
+
+**Key fingerprint (verify out-of-band if desired):**
+`9A57C7385827CA9AAD91CD7DF96FD65410470DFA` — check with `gpg --show-keys /etc/apt/keyrings/clocktui.gpg`.
+
+- **Compatibility:** prebuilt binaries require `glibc ≥ 2.39` (**Debian 13 (trixie)** / **Ubuntu 24.04+**). On older distros build from source (below) — takes seconds with Rust/Cargo.
+- Verified end-to-end with real `apt-get` in an isolated sandbox with empty trusted keyrings: correct `signed-by` key passes with zero warnings; wrong `signed-by` key is rejected (`InRelease is not signed`). Manual release/publish approvals do **not** change signature validity — signing happens at publish time in CI after any approval gate.
+
+### Option 2 — Direct `.deb` download from GitHub Releases
+
+Download `clocktui_*.deb` from the public **[GitHub Releases](https://github.com/Uqwer/clocktui/releases)** page (or the `.deb` link on the landing page) and install with `apt`:
+
+```bash
+sudo apt install ./clocktui_*.deb
+```
+
+### Build the `.deb` yourself (no root needed to build)
+
+`clocktui` ships a reproducible Debian packaging script (`packaging/build-deb.sh`):
 
 ```bash
 packaging/build-deb.sh
@@ -46,7 +86,7 @@ On Debian 13 (trixie) or Ubuntu with `apt`:
 
 ```bash
 # From inside the clocktui repo directory — apt resolves dependencies automatically:
-sudo apt install ./target/debian/clocktui_0.1.1-1_amd64.deb
+sudo apt install ./target/debian/clocktui_*.deb
 
 # Then run it:
 clocktui
@@ -55,12 +95,9 @@ clocktui
 sudo apt remove clocktui
 ```
 
-Or download the prebuilt `.deb` from the project's **GitHub Releases** page and install it the same way (`sudo apt install ./clocktui_*.deb`).
+### Repository maintenance (signed updates)
 
-### Why `.deb` vs an APT repository
-
-- Installing a **local or downloaded `.deb` via `apt install ./...deb`** gives you dependency resolution and `apt remove clocktui` cleanly, without needing to host a repository.
-- Installing by name (`apt update && apt install clocktui`) requires a signed **APT repository** (for example a Launchpad **PPA** for Ubuntu, or a small APT repo hosted on GitHub Pages / a static host). `packaging/build-deb.sh` produces the exact `.deb` you can upload to Releases or feed into such a repository.
+Publishing a GitHub Release or running the **Update signed APT repository** workflow manually builds the `.deb` on CI, imports the signing key from GitHub Actions Secrets (`APT_GPG_PRIVATE_KEY` armored + `APT_GPG_PASSPHRASE`, never committed or printed), signs `InRelease` and `Release.gpg` (SHA-256), and updates the `gh-pages` branch. Signing runs after any GitHub Environment/release approval gate, so manual approvals never invalidate signatures. `packaging/build-apt-repo.sh` is also usable standalone for local/private repos.
 
 ## Build & Run
 

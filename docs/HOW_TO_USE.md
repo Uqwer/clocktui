@@ -23,6 +23,25 @@
 - For sound alerts: an audio playback command on your `PATH` (`paplay`, `pw-play`, `aplay`, `ffplay`, or `play` on Linux; `afplay` on macOS). If none is available or audio fails, `clocktui` falls back to terminal bell + on-screen banners automatically.
 - To build from source: **Rust / Cargo** (edition 2021, built and tested on Rust 1.97).
 
+### Public APT repository install (easiest on Debian 13+ / Ubuntu 24.04+)
+
+`clocktui` is served from a public GPG-signed APT repository with automatic updates via `apt upgrade`:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://uqwer.github.io/clocktui/key.gpg | sudo tee /etc/apt/keyrings/clocktui.gpg > /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/clocktui.gpg] https://uqwer.github.io/clocktui stable main" | sudo tee /etc/apt/sources.list.d/clocktui.list
+sudo apt update
+sudo apt install clocktui
+clocktui
+```
+
+Key fingerprint to verify: `9A57C7385827CA9AAD91CD7DF96FD65410470DFA`. Remove later with `sudo apt remove clocktui` (and optionally delete `/etc/apt/sources.list.d/clocktui.list` and `/etc/apt/keyrings/clocktui.gpg`).
+
+### Direct `.deb` download
+
+Grab `clocktui_*.deb` from [GitHub Releases](https://github.com/Uqwer/clocktui/releases) and run `sudo apt install ./clocktui_*.deb`.
+
 ### Build and run from source
 
 ```bash
@@ -47,6 +66,7 @@ clocktui
 | `clocktui --immersive` | Opens in **Immersive** UI for this run only |
 | `clocktui --ui simple` / `--ui immersive` | Explicit UI mode for this run |
 | `clocktui --fullscreen` | Fullscreen alternate screen even in Simple mode |
+| `clocktui --clock-only` | Start in clock-only view (only centered clock; Esc/Backspace exits) |
 | `clocktui --test-sound` | Synthesizes the chime, plays it once (or terminal bell), prints what happened, and exits — run this first to check sound! |
 | `clocktui --help` | Prints command-line flags and key summary |
 
