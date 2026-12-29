@@ -444,6 +444,11 @@ fn main() {
         return;
     }
 
+    if overrides.version {
+        println!("clocktui {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
     if overrides.test_sound {
         println!("{}", test_sound_once());
         return;

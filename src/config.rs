@@ -316,6 +316,7 @@ mod tests {
             ui_mode: Some(UiMode::Immersive),
             fullscreen: true,
             test_sound: false,
+            version: false,
             help: false,
         });
         assert_eq!(cfg.ui_mode, UiMode::Immersive);

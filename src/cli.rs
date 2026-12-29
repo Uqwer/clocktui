@@ -12,6 +12,7 @@ OPTIONS:
     --immersive               Shorthand for --ui immersive
     --fullscreen              Use fullscreen alternate screen even in Simple mode
     --test-sound              Play the alert chime once and exit (no TUI)
+    -V, --version             Print version and exit
     -h, --help                Print this help
 
 CONTROLS (arrows + Enter + Space work everywhere):
@@ -28,6 +29,7 @@ pub struct CliOverrides {
     pub ui_mode: Option<UiMode>,
     pub fullscreen: bool,
     pub test_sound: bool,
+    pub version: bool,
     pub help: bool,
 }
 
@@ -51,6 +53,7 @@ where
             "--immersive" => out.ui_mode = Some(UiMode::Immersive),
             "--fullscreen" => out.fullscreen = true,
             "--test-sound" => out.test_sound = true,
+            "-V" | "--version" => out.version = true,
             "-h" | "--help" => out.help = true,
             other => {
                 return Err(format!(
@@ -100,6 +103,9 @@ mod tests {
         let both = parse_from(["--ui", "simple", "--fullscreen", "--test-sound"]).unwrap();
         assert_eq!(both.ui_mode, Some(UiMode::Simple));
         assert!(both.fullscreen && both.test_sound);
+        assert!(parse_from(["--version"]).unwrap().version);
+        assert!(parse_from(["-V"]).unwrap().version);
+        assert!(!CliOverrides::default().version);
     }
 
     #[test]

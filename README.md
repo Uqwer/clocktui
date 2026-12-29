@@ -22,6 +22,42 @@ with no runtime dependencies.
 
 📖 **[Read the full How to Use guide](docs/HOW_TO_USE.md)** — step-by-step arrow/Enter/Space walkthroughs for every feature, alert & sound behavior, UI modes, configuration, accessibility tips, and troubleshooting.
 
+## Debian / Ubuntu `.deb` Package (APT)
+
+`clocktui` ships a reproducible Debian packaging script (`packaging/build-deb.sh`) that needs **no root or sudo** to build:
+
+```bash
+packaging/build-deb.sh
+```
+
+This builds a release binary, stages FHS-compliant files (stripped binary, gzipped man page, docs, desktop launcher, Debian copyright & changelog), computes exact versioned shared-library `Depends` via `dpkg-shlibdeps` (plus `Recommends` for audio players so `apt` offers chime support out of the box), and outputs:
+
+```text
+target/debian/clocktui_0.1.0-1_amd64.deb
+```
+
+### Install / remove with APT
+
+On Debian 13 (trixie) or Ubuntu with `apt`:
+
+```bash
+# From inside the clocktui repo directory — apt resolves dependencies automatically:
+sudo apt install ./target/debian/clocktui_0.1.0-1_amd64.deb
+
+# Then run it:
+clocktui
+
+# Remove later:
+sudo apt remove clocktui
+```
+
+Or download the prebuilt `.deb` from the project's **GitHub Releases** page and install it the same way (`sudo apt install ./clocktui_*.deb`).
+
+### Why `.deb` vs an APT repository
+
+- Installing a **local or downloaded `.deb` via `apt install ./...deb`** gives you dependency resolution and `apt remove clocktui` cleanly, without needing to host a repository.
+- Installing by name (`apt update && apt install clocktui`) requires a signed **APT repository** (for example a Launchpad **PPA** for Ubuntu, or a small APT repo hosted on GitHub Pages / a static host). `packaging/build-deb.sh` produces the exact `.deb` you can upload to Releases or feed into such a repository.
+
 ## Build & Run
 
 Requires Rust (built and tested with Rust 1.97, edition 2021).
@@ -47,6 +83,7 @@ clocktui
 | `--ui simple` / `--simple` | Launch in Simple UI for this run |
 | `--fullscreen` | Use fullscreen alternate screen even for Simple mode (this run) |
 | `--test-sound` | Play the chime once via audio player (or bell fallback) and exit |
+| `-V`, `--version` | Print version number and exit |
 | `-h`, `--help` | Print help |
 
 **Launch-only flags:** `--ui` / `--simple` / `--immersive` / `--fullscreen` never overwrite your saved `ui_mode` or `fullscreen` in `config.toml` — even if you later press `t` to change 12/24h format. Your saved `ui_mode` only changes when you explicitly switch modes inside the app (`[UI]` button or `v`). (Toggling 12/24h with `t` does save `hour_12`, merged with the existing config file on disk.)

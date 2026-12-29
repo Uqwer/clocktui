@@ -1,0 +1,135 @@
+.TH CLOCKTUI 1 "December 2026" "clocktui 0.1.0" "User Commands"
+.SH NAME
+clocktui \- keyboard-first terminal clock, alarms, stopwatch, and timer
+.SH SYNOPSIS
+.B clocktui
+.RI [ OPTIONS ]
+.SH DESCRIPTION
+.B clocktui
+is a terminal user interface (TUI) showing a live clock on the right and a menu on
+the left with three tools:
+.BR Alarms ,
+.BR Stopwatch ,
+and
+.BR Timer .
+The selected tool's controls appear directly below the menu.
+.PP
+Every function can be operated using only the Arrow keys,
+.BR Enter ,
+and
+.BR Space .
+Letter shortcuts are optional conveniences and never required.
+Two visual modes are available:
+.B Immersive
+(fullscreen alternate screen, large Unicode block digits, colors, progress bar,
+and pulsing alert border) and
+.B Simple
+(monochrome plain text, inline in the normal terminal so scrollback remains
+visible, with static non-flashing alert banners).
+.SH OPTIONS
+.TP
+.BI \-\-ui " mode"
+Use UI mode for this launch only; \fImode\fR must be \fBimmersive\fR or \fBsimple\fR.
+Does not overwrite saved \fBui_mode\fR configuration.
+.TP
+.B \-\-simple
+Shorthand for \fB\-\-ui simple\fR (launch-only override).
+.TP
+.B \-\-immersive
+Shorthand for \fB\-\-ui immersive\fR (launch-only override).
+.TP
+.B \-\-fullscreen
+Use fullscreen alternate screen even in Simple mode (launch-only override).
+.TP
+.B \-\-test-sound
+Synthesize the alert chime and play it once (or ring the terminal bell fallback)
+without starting the TUI, print a status report, and exit.
+.TP
+.BR \-V ", " \-\-version
+Print version number and exit.
+.TP
+.BR \-h ", " \-\-help
+Print command-line help and key summary, then exit.
+.SH KEY BINDINGS
+.SS General navigation (arrow, Enter, Space)
+.TP
+.B Up / Down
+Move menu selection, panel row, or change value of the selected time field.
+.TP
+.B Enter
+On a menu item: open its panel. In a panel: press button, load preset, open editor
+or alarm actions. In an editor: save and close.
+.TP
+.B Right / Left
+Outside dialogs: \fBRight\fR enters the tool panel from the menu, \fBLeft\fR returns
+to the menu. Inside time editors: switch between hour/minute/second fields.
+.TP
+.B Space
+Timer or Stopwatch panel: start/pause/resume. Alarms panel on an alarm row: toggle
+alarm ON/OFF. Menu: same as \fBEnter\fR. When an alert is active: silence alert.
+.TP
+.B Esc
+Cancel an editor without saving, close a dialog, or silence a ringing alert.
+When a dialog is open, silencing an alert with \fBEsc\fR or \fBSpace\fR leaves the
+dialog open.
+.TP
+.B q , Ctrl+C
+Quit from any screen, restoring terminal settings and stopping audio playback.
+Ctrl-modified keys other than Ctrl+C are ignored.
+.SS Optional shortcuts
+.TP
+.B v
+Switch between Immersive and Simple UI (timers and alarms keep running).
+.TP
+.B t
+Toggle 12-hour (AM/PM) and 24-hour clock display (saved to config).
+.TP
+.B r
+Reset timer or stopwatch when its panel is focused.
+.TP
+.B ?
+Open the keyboard help overlay.
+.SH ALARMS, TIMER, AND SOUND
+Alarms fire once when local wall-clock time matches an enabled alarm's HH:MM.
+Timers count down to 00:00. Both play a synthesized chime through the first
+available system audio player
+.RB ( paplay ", " pw-play ", " aplay ", " ffplay ", " play ", " afplay )
+and repeat for up to 30 seconds unless dismissed earlier. The visual alert banner
+remains until dismissed.
+.PP
+If no player is found or playback exits with an error, a terminal bell (BEL) is
+emitted alongside the visual alert. Sound is non-blocking, and child audio
+processes are always terminated and reaped on dismiss or exit. Multiple alerts at
+once are queued; an undismissed expired banner never blocks newer alarms.
+.SH FILES
+.TP
+.I ~/.config/clocktui/config.toml
+(or \fI$XDG_CONFIG_HOME/clocktui/config.toml\fR): saved preferences in TOML format:
+\fBui_mode\fR (\fB"immersive"\fR or \fB"simple"\fR), \fBhour_12\fR (boolean), and
+\fBfullscreen\fR (boolean). Alarms and timer durations are session-only.
+.TP
+.I ~/.cache/clocktui/chime.wav
+(or \fI$XDG_CACHE_HOME/clocktui/chime.wav\fR): synthesized alert chime,
+regenerated atomically on every launch.
+.SH ENVIRONMENT
+.TP
+.B XDG_CONFIG_HOME , XDG_CACHE_HOME
+Base directories for configuration and chime cache (must be absolute paths).
+.TP
+.B NO_COLOR
+When non-empty, suppresses ANSI colors in Immersive mode (standard NO_COLOR convention).
+.TP
+.B PATH
+Searched to locate an audio playback command.
+.SH EXIT STATUS
+.B 0
+Normal exit (including handled terminal hangup).
+.TP
+.B 2
+Invalid command-line arguments.
+.TP
+.B 128 + signal
+Terminated by handled signal: 143 for SIGTERM, 130 for SIGINT, 129 for SIGHUP,
+after restoring terminal settings.
+.SH AUTHOR
+Uqwer and clocktui contributors. Source: https://github.com/Uqwer/clocktui
